@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { listMovies, getMovie, createMovie, editMovie, deleteMovie } from './api.js'
+import { listMovies, getMovie, createMovie, editMovie, deleteMovie, fetchPoster } from './api.js'
 
 const EMPTY = { title: '', director: '', year: new Date().getFullYear(), genre: '', rating: 7, description: '' }
 
@@ -58,6 +58,7 @@ export default function App() {
     data.id ? await editMovie(data.id, data) : await createMovie(data)
     setEditing(null)
   })
+  const downloadPoster = (id) => run(async () => setSelected(await fetchPoster(id)))
   const remove = (m) => {
     if (!confirm(`Eliminare "${m.title}"?`)) return
     run(async () => { await deleteMovie(m.id); setSelected(null) })
@@ -78,6 +79,7 @@ export default function App() {
       <ul className="grid">
         {movies.map((m) => (
           <li key={m.id} className="card" onClick={() => openDetail(m.id)}>
+            {m.poster && <img className="poster" src={m.poster} alt={`Locandina di ${m.title}`} loading="lazy" referrerPolicy="no-referrer" />}
             <div className="rating">★ {m.rating}</div>
             <h3>{m.title}</h3>
             <p className="muted">{m.director} · {m.year}</p>
@@ -92,11 +94,15 @@ export default function App() {
 
       {selected && !editing && (
         <Modal onClose={() => setSelected(null)}>
+          {selected.poster && <img className="poster detail" src={selected.poster} alt={`Locandina di ${selected.title}`} referrerPolicy="no-referrer" />}
           <h2>{selected.title}</h2>
           <p className="muted">{selected.director} · {selected.year} · {selected.genre} · ★ {selected.rating}</p>
           <p>{selected.description}</p>
           <div className="actions">
             <button className="ghost" onClick={() => setSelected(null)}>Chiudi</button>
+            <button className="ghost" onClick={() => downloadPoster(selected.id)}>
+              {selected.poster ? 'Aggiorna locandina' : 'Scarica locandina'}
+            </button>
             <button onClick={() => setEditing(selected)}>Modifica</button>
           </div>
         </Modal>
