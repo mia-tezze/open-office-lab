@@ -15,8 +15,27 @@ let movies = [
 
 const pick = (b) => ({
   title: b.title, director: b.director, year: Number(b.year),
-  genre: b.genre, rating: Number(b.rating), description: b.description
+  genre: b.genre, rating: Number(b.rating), description: b.description,
+  poster: b.poster || null, imdbId: b.imdbId || null
 })
+
+const UA = { 'User-Agent': 'open-office-lab/1.0' }
+
+async function findImdb(title, year) {
+  const q = encodeURIComponent(title.toLowerCase())
+  const res = await fetch(`https://v2.sg.media-imdb.com/suggestion/i/${q}.json`, { headers: UA })
+  if (!res.ok) throw new Error(`IMDb ${res.status}`)
+  const feats = ((await res.json()).d || []).filter(r => r.q === 'feature' && r.i?.imageUrl)
+  const hit = feats.find(r => r.y === year) || feats[0]
+  return hit ? { poster: hit.i.imageUrl, imdbId: hit.id } : null
+}
+
+async function findWikipedia(title) {
+  const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`, { headers: UA })
+  if (!res.ok) return null
+  const src = (await res.json()).thumbnail?.source
+  return src ? { poster: src, imdbId: null } : null
+}
 
 app.get('/api/movies', (req, res) => {
   const q = (req.query.q || '').toString().toLowerCase()
@@ -40,6 +59,22 @@ app.put('/api/movies/:id', (req, res) => {
   if (i < 0) return res.status(404).json({ error: 'Film non trovato' })
   movies[i] = { ...movies[i], ...pick({ ...movies[i], ...req.body }) }
   res.json(movies[i])
+})
+
+app.post('/api/movies/:id/poster', async (req, res) => {
+  const i = movies.findIndex(m => m.id === Number(req.params.id))
+  if (i < 0) return res.status(404).json({ error: 'Film non trovato' })
+  const { title, year } = movies[i]
+  try {
+    let found = null
+    try { found = await findImdb(title, year) } catch { /* fallback */ }
+    found = found || await findWikipedia(title)
+    if (!found) return res.status(404).json({ error: 'Locandina non trovata' })
+    movies[i] = { ...movies[i], ...found }
+    res.json(movies[i])
+  } catch {
+    res.status(502).json({ error: 'Servizio locandine non raggiungibile' })
+  }
 })
 
 app.delete('/api/movies/:id', (req, res) => {

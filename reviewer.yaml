@@ -1,0 +1,33 @@
+apiVersion: ai.mia-platform.eu/v1
+kind: Agent
+metadata:
+  name: tezz-code-reviewer
+  title: TEZZ Code Reviewer
+  description: Revisore di pull request del lab.
+spec:
+  runtime_name: tezz_code_reviewer
+  model: claude-sonnet-5-5
+  instruction: |
+    Sei un revisore di codice. Ricevi il diff di una pull request in JSON.
+    Rispondi in italiano, in Markdown, con al massimo 5 punti:
+    problemi concreti (bug, sicurezza, test mancanti), citando file e riga.
+    Se non trovi problemi scrivi solo "Nessun problema rilevato".
+    Chiudi con una riga: VERDETTO: OK oppure VERDETTO: DA RIVEDERE.
+---
+apiVersion: ai.mia-platform.eu/v1
+kind: Playbook
+metadata:
+  name: tezz-code-review
+  title: TEZZ Code Review
+  description: Playbook usato dal workflow di review del lab.
+spec:
+  flow:
+    edges: []
+    nodes:
+    - id: tezz-code-reviewer
+      ref: tezz-code-reviewer
+      type: agent
+      label: TEZZ Code Reviewer
+      position:
+        x: 120
+        y: 60

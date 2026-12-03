@@ -24,3 +24,5 @@ button.danger { background:var(--danger); }
 .form { display:flex; flex-direction:column; gap:12px; }
 .form label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; color:var(--muted); flex:1; }
 .row { display:flex; gap:10px; }
+.poster { display:block; width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:8px; margin-bottom:10px; background:#12141c; }
+.poster.detail { max-width:240px; margin:0 auto 14px; }
